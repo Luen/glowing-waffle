@@ -11,7 +11,11 @@ name: Release builds
 
 # The Android artifacts are signed with the upload key when the
 # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS /
-# ANDROID_KEY_PASSWORD secrets exist, and debug-signed otherwise (#11).
+# ANDROID_KEY_PASSWORD secrets exist, and debug-signed otherwise (#11). With
+# the PLAY_SERVICE_ACCOUNT_JSON secret too, a published release, or a manual
+# run with `play` ticked, uploads the signed AAB to the Play internal testing
+# track (never production). Set the PLAY_RELEASE_STATUS repository variable to
+# `draft` while the Play app itself is still a draft.
 #
 # The iOS IPA is signed for the App Store when the APPLE_CERTIFICATE_P12_BASE64,
 # APPLE_CERTIFICATE_PASSWORD, APPLE_PROVISIONING_PROFILE_BASE64 and
@@ -38,6 +42,10 @@ on:
         description: Upload the signed iOS build to TestFlight
         type: boolean
         default: false
+      play:
+        description: Upload the signed Android bundle to the Play internal testing track
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,6 +56,8 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      PLAY_UPLOAD: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && github.event_name != 'pull_request' && (github.event_name == 'release' || inputs.play == true) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -82,8 +92,13 @@ jobs:
       # target platforms to Gradle, so the flag (not abiFilters) is what picks
       # the ABI; the check below keeps a future edit from shipping the 126 MB
       # universal APK by accident.
-      - run: flutter build apk --release --target-platform android-arm64
-      - run: flutter build appbundle --release --target-platform android-arm64
+      #
+      # Play rejects a version code it has seen before, so (as for iOS) the
+      # build number is this workflow's run number, which only increases; it
+      # is already above pubspec.yaml's +N. The version name still comes from
+      # pubspec.yaml.
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+      - run: flutter build appbundle --release --target-platform android-arm64 --build-number=${{ github.run_number }}
       - name: Verify the release signature
         run: |
           if [ ! -f android/key.properties ]; then
@@ -107,6 +122,28 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk dist/glowing-waffle-android-arm64-v8a.apk
           cp build/app/outputs/bundle/release/app-release.aab dist/glowing-waffle-android.aab
           ls -lh dist
+      - name: Check the bundle can go to Play
+        if: env.PLAY_UPLOAD == 'true'
+        run: |
+          if [ ! -f android/key.properties ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is set but the bundle is debug-signed; add the ANDROID_* upload key secrets."
+            exit 1
+          fi
+          # R8 is on, so give Play the mapping to deobfuscate crash reports.
+          mapping=build/app/outputs/mapping/release/mapping.txt
+          if [ -f "$mapping" ]; then echo "MAPPING_FILE=$mapping" >> "$GITHUB_ENV"; fi
+      # Pinned to a commit: this step is handed the Play service account.
+      - name: Upload to the Play internal testing track
+        if: env.PLAY_UPLOAD == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.luenwarneke.waffle
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseName: ${{ env.TAG || github.ref_name }} (${{ github.run_number }})
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          mappingFile: ${{ env.MAPPING_FILE }}
       - uses: actions/upload-artifact@v7
         with:
           name: android
