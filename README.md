@@ -169,9 +169,37 @@ from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 certificate, and stays debug-signed (with a log line saying so) when the
 secrets are absent.
 
-iOS and macOS release signing still needs an Apple Developer account plus the
-matching certificates, provisioning profiles and notarization credentials
-(issue #11).
+The iOS build in the release workflow is **App Store signed** when the Apple
+secrets below exist, and built with `--no-codesign` otherwise. With the App
+Store Connect API key secrets as well, a GitHub Release published by a person
+(or a manual run of *Release builds* with **testflight** ticked) uploads it to
+TestFlight; the nightly dependency releases do not trigger the workflow (#80),
+and pull requests never upload. The app record for `com.luenwarneke.waffle`
+must already exist in App Store Connect (Apps → New App). The iOS build number is the workflow's
+run number, so every upload is unique; the version name comes from
+`pubspec.yaml`. macOS stays unsigned for now (issue #11).
+
+`scripts/generate_signing_keys.sh` makes the keys in `~/.waffle-signing`
+(outside the repository; back it up to a password manager):
+
+```bash
+scripts/generate_signing_keys.sh android      # Android upload keystore + password
+scripts/generate_signing_keys.sh apple-csr    # Apple private key + CSR, then the portal steps it prints
+scripts/generate_signing_keys.sh apple-p12 ~/Downloads/distribution.cer
+scripts/generate_signing_keys.sh secrets      # prints the `gh secret set` commands to run
+```
+
+| Secret | What it is |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Play upload key |
+| `APPLE_CERTIFICATE_P12_BASE64`, `APPLE_CERTIFICATE_PASSWORD` | Apple Distribution certificate and its private key |
+| `APPLE_PROVISIONING_PROFILE_BASE64` | App Store Connect profile for `com.luenwarneke.waffle` |
+| `APPLE_TEAM_ID` | 10-character Apple Developer team id |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | App Store Connect API key (App Manager role) for the TestFlight upload |
+
+The committed Xcode project keeps automatic signing with no team, so local
+builds need no Apple account; CI switches the Runner target to manual signing
+on its own checkout (`scripts/ios_ci_signing.py`).
 
 ## Checking it works (CPU, no device needed)
 

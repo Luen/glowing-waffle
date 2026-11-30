@@ -12,6 +12,15 @@ name: Release builds
 # The Android artifacts are signed with the upload key when the
 # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS /
 # ANDROID_KEY_PASSWORD secrets exist, and debug-signed otherwise (#11).
+#
+# The iOS IPA is signed for the App Store when the APPLE_CERTIFICATE_P12_BASE64,
+# APPLE_CERTIFICATE_PASSWORD, APPLE_PROVISIONING_PROFILE_BASE64 and
+# APPLE_TEAM_ID secrets exist, and built without codesigning otherwise. With
+# the App Store Connect API key secrets (ASC_KEY_ID, ASC_ISSUER_ID,
+# ASC_KEY_P8_BASE64) too, a published release, or a manual run with
+# `testflight` ticked, uploads it to TestFlight. Pull requests never upload.
+# scripts/generate_signing_keys.sh makes the keys; README "Signing release
+# builds" lists every step.
 
 on:
   release:
@@ -25,6 +34,10 @@ on:
         description: Existing release tag to upload to (leave empty for artifacts only)
         required: false
         default: ''
+      testflight:
+        description: Upload the signed iOS build to TestFlight
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -168,6 +181,9 @@ jobs:
 
   apple:
     runs-on: macos-latest
+    env:
+      IOS_SIGNING: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
+      TESTFLIGHT: ${{ secrets.ASC_KEY_P8_BASE64 != '' && github.event_name != 'pull_request' && (github.event_name == 'release' || inputs.testflight == true) }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -177,15 +193,119 @@ jobs:
       - run: flutter pub get
       - name: macOS (unsigned)
         run: flutter build macos --release
+      - name: Install the iOS signing certificate and profile
+        if: env.IOS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/distribution.p12" -P "$P12_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/distribution.p12"
+          security set-key-partition-list -S apple-tool:,apple: \
+            -k "$keychain_password" "$keychain" > /dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" \
+            $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$keychain"
+
+          profile="$RUNNER_TEMP/app.mobileprovision"
+          echo "$PROFILE_BASE64" | base64 --decode > "$profile"
+          security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
+          pb() { /usr/libexec/PlistBuddy -c "Print $1" "$RUNNER_TEMP/profile.plist"; }
+          uuid=$(pb UUID)
+          name=$(pb Name)
+          app_id=$(pb Entitlements:application-identifier)
+          echo "Profile: $name ($uuid) for $app_id, expires $(pb ExpirationDate)"
+          if [ "$app_id" != "$TEAM_ID.com.luenwarneke.waffle" ]; then
+            echo "::error::The profile is for $app_id, not $TEAM_ID.com.luenwarneke.waffle"
+            exit 1
+          fi
+          if pb ProvisionedDevices > /dev/null 2>&1; then
+            echo "::error::'$name' lists devices: use an App Store distribution profile, not development or ad hoc"
+            exit 1
+          fi
+          # Xcode 16+ reads UserData; older versions read MobileDevice.
+          for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                     "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$dir" && cp "$profile" "$dir/$uuid.mobileprovision"
+          done
+
+          python3 scripts/ios_ci_signing.py ios/Runner.xcodeproj/project.pbxproj \
+            --team "$TEAM_ID" --profile "$name"
+          plutil -create xml1 "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert signingStyle -string manual "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert signingCertificate -string "Apple Distribution" "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert provisioningProfiles -dictionary "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert provisioningProfiles.com\\.luenwarneke\\.waffle -string "$name" "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert uploadSymbols -bool true "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -p "$RUNNER_TEMP/ExportOptions.plist"
+      # App Store Connect rejects a second upload with the same build number,
+      # so the iOS build number is this workflow's run number (it only ever
+      # increases) rather than the +N in pubspec.yaml. The version name still
+      # comes from pubspec.yaml.
+      - name: iOS (App Store signed)
+        if: env.IOS_SIGNING == 'true'
+        run: |
+          flutter build ipa --release --build-number=${{ github.run_number }} \
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
       - name: iOS (no codesign)
-        run: flutter build ios --release --no-codesign
+        if: env.IOS_SIGNING != 'true'
+        run: |
+          echo "No Apple signing secrets: the IPA is unsigned and cannot go to the App Store."
+          flutter build ios --release --no-codesign
+      - name: Upload to TestFlight
+        if: env.IOS_SIGNING == 'true' && env.TESTFLIGHT == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
+          # The same signing as the build, with destination=upload: Xcode
+          # exports the archive straight to App Store Connect.
+          cp "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/UploadOptions.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/UploadOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/UploadOptions.plist" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded build ${{ github.run_number }}. It shows in TestFlight once App Store Connect has processed it."
       - name: Collect
         run: |
           mkdir -p dist
           ditto -c -k --keepParent "build/macos/Build/Products/Release/Waffle.app" dist/glowing-waffle-macos-unsigned.zip
-          mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr dist/glowing-waffle-ios-unsigned.ipa Payload
+          if [ "$IOS_SIGNING" = "true" ]; then
+            cp build/ios/ipa/*.ipa dist/glowing-waffle-ios-appstore.ipa
+          else
+            mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+            zip -qr dist/glowing-waffle-ios-unsigned.ipa Payload
+          fi
           ls -lh dist
+      - name: Remove the signing keychain and keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/app.mobileprovision"
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision \
+                "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision
       - uses: actions/upload-artifact@v7
         with:
           name: apple

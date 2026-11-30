@@ -62,6 +62,7 @@ python3 -m http.server 8099 -d build/web-preview   # build/web needs an http ori
 | which models exist, their files, archives, pins and voices | `lib/tts/tts_models.dart` (single source; mirrored by `scripts/smoke_tts.py`) |
 | native model files | `lib/tts/model_store.dart` (download + extract), `lib/tts/tts_engine_mobile.dart` (where they live, which sherpa config), `scripts/download_tts_model.sh [kokoro|kitten]` (staging for the smoke test) |
 | CI / release builds | `.github/workflows/ci.yml`, `.github/workflows/release.yml` |
+| Store signing / TestFlight upload | `release.yml` `apple` + `android` jobs, `scripts/ios_ci_signing.py` (CI-only manual signing), `scripts/generate_signing_keys.sh` (keys → `~/.waffle-signing`), README "Signing release builds" |
 | Nightly in-major deps | `.github/workflows/nightly-minor-deps-release.yml`, `scripts/update_minor_deps.py` |
 | Ship version in the UI | `lib/app_version.dart` (`kAppVersion`, shown by `AppTitle`) |
 | Web Docker / GHCR / Odroid | `Dockerfile`, `Caddyfile`, `docker-compose.yml`, `.github/workflows/release-publish.yml`, `docs/web-deployment.md` |
@@ -408,9 +409,10 @@ Then reference it from the PR ("Not in this PR: #NN") so the two stay connected.
 
 ## Open work (Oct 2026)
 
-- #11 iOS/macOS release signing: Android now takes an upload key from
-  `android/key.properties` or `ANDROID_*` env vars; Apple certificates,
-  provisioning profiles and notarization still need an account.
+- #11 Release signing: Android takes an upload key from
+  `android/key.properties` or `ANDROID_*` env vars; iOS is App Store signed and
+  uploaded to TestFlight by `release.yml` once the `APPLE_*` / `ASC_*` secrets
+  exist. macOS signing and notarization are still open.
 - #25 Evaluate the newer `kitten-nano-en-v0_8` (and micro/mini) checkpoints:
   all four load with the app's Kitten config and are measurably faster or
   slower, but the audio sounds different; it needs a listen before the pinned
