@@ -213,6 +213,10 @@ Xcode/plugin breakage shows up in a PR instead of at tag time.
 - **Native**: Sherpa-ONNX loads the selected model — Kokoro 82M (with espeak-ng data and an en-US lexicon) or KittenTTS nano — from the app support directory, where it was downloaded and checksum-verified on first run, generates PCM, writes WAV to a temp file, and plays with `just_audio`.
 - **Saving**: `TtsEngine.renderSamples()` returns the PCM for a save (native: one sherpa-onnx `generate` call; web: `renderSamples()` in the bridge), `lib/tts/wav.dart` encodes it as 16-bit mono WAV, and `lib/tts/audio_saver.dart` writes it — a Blob download on web, a file in a user-visible folder on native.
 
+## Privacy
+
+The app collects no data; speech is generated on device. See [PRIVACY.md](PRIVACY.md) for the full policy (use its GitHub URL as the privacy policy link in App Store Connect and the Play Console).
+
 ## Third-party licences
 
 See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The models and libraries
