@@ -7,6 +7,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
 
+import 'model_progress.dart';
+import 'model_store.dart';
 import 'tts_engine.dart';
 
 /// Native implementation: Kokoro 82M via Sherpa-ONNX. Model files must be in
@@ -28,28 +30,50 @@ class TtsEngineMobile implements TtsEngine {
     'lexicon-us-en.txt',
   ];
   static const String _espeakZip = 'espeak-ng-data.zip';
-  static const List<String> _required = [
-    'model.onnx',
-    'tokens.txt',
-    'voices.bin',
-    'lexicon-us-en.txt',
-    'espeak-ng-data',
-  ];
 
+  /// Extracts the model into the app support directory (persistent), fetching
+  /// it on first run if it is neither bundled nor already present.
+  ///
+  /// Assets are only used when a developer opts in by declaring `assets/tts/`
+  /// in pubspec.yaml; by default the model is downloaded so it is not part of
+  /// the app or web bundle (issue #7). The OS does not purge the support
+  /// directory, unlike the temporary directory used before.
   Future<String> _getModelDir() async {
     if (_tempDir != null) return _tempDir!;
-    final dir = await getTemporaryDirectory();
-    final modelDir = Directory('${dir.path}/tts_model');
+    final support = await getApplicationSupportDirectory();
+    final modelDir = Directory('${support.path}/tts_model');
     if (!await modelDir.exists()) await modelDir.create(recursive: true);
+
+    await _importBundledAssets(modelDir);
+
+    final store = KokoroModelStore(
+      modelDir: modelDir,
+      onProgress: (progress) => modelDownloadProgress.value = progress,
+    );
+    try {
+      await store.ensure();
+    } finally {
+      modelDownloadProgress.value = null;
+    }
+    _tempDir = modelDir.path;
+    return _tempDir!;
+  }
+
+  /// Copies a bundled model (opt-in) into [modelDir] so offline dev builds keep
+  /// working when `assets/tts/` is declared in pubspec.yaml.
+  Future<void> _importBundledAssets(Directory modelDir) async {
     for (final name in _assetNames) {
+      final file = File('${modelDir.path}/$name');
+      if (await file.exists()) continue;
       try {
         final bytes = await rootBundle.load('$_assetPrefix$name');
-        final file = File('${modelDir.path}/$name');
-        await file.parent.create(recursive: true);
         await file.writeAsBytes(bytes.buffer.asUint8List());
-      } catch (_) {}
+      } catch (_) {
+        // Not bundled; the store downloads it instead.
+        return;
+      }
     }
-    final espeakDir = Directory('${modelDir.path}/espeak-ng-data');
+    final espeakDir = Directory('${modelDir.path}/$kEspeakDataDir');
     if (!await espeakDir.exists()) {
       try {
         final bytes = await rootBundle.load('$_assetPrefix$_espeakZip');
@@ -57,20 +81,6 @@ class TtsEngineMobile implements TtsEngine {
         await extractArchiveToDisk(archive, modelDir.path);
       } catch (_) {}
     }
-    final missing = [
-      for (final name in _required)
-        if (!File('${modelDir.path}/$name').existsSync() &&
-            !Directory('${modelDir.path}/$name').existsSync())
-          name,
-    ];
-    if (missing.isNotEmpty) {
-      throw StateError(
-        'Kokoro model files missing from assets/tts/: ${missing.join(', ')}. '
-        'Run scripts/download_kokoro.sh (or .ps1) and rebuild.',
-      );
-    }
-    _tempDir = modelDir.path;
-    return _tempDir!;
   }
 
   Future<sherpa_onnx.OfflineTts> _getTts() async {
@@ -111,7 +121,7 @@ class TtsEngineMobile implements TtsEngine {
   }
 
   Future<String> _writeWav(Float32List samples, int sampleRate) async {
-    final dir = await getTemporaryDirectory();
+    final dir = await getApplicationCacheDirectory();
     final path = '${dir.path}/tts_${DateTime.now().millisecondsSinceEpoch}.wav';
     final file = File(path);
     final sink = file.openWrite();
@@ -142,7 +152,8 @@ class TtsEngineMobile implements TtsEngine {
     return path;
   }
 
-  List<int> _uint32ToBytes(int v) => [v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >> 24) & 0xff];
+  List<int> _uint32ToBytes(int v) =>
+      [v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >> 24) & 0xff];
   List<int> _uint16ToBytes(int v) => [v & 0xff, (v >> 8) & 0xff];
 
   @override

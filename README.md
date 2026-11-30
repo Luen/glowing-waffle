@@ -22,27 +22,27 @@ Client-side TTS app: read aloud text and websites using **Kokoro 82M**. Runs ful
    ```
 
 3. **Native (Android/iOS/macOS) – Kokoro model**  
-   Native builds run Kokoro v1.0 through sherpa-onnx and need these files in `assets/tts/`
-   (all git-ignored except `tokens.txt`):
-   - `model.onnx`, `tokens.txt`, `voices.bin`
-   - `lexicon-us-en.txt`
-   - `espeak-ng-data.zip` (the espeak-ng phonemizer data, zipped because Flutter assets are not recursive; the app extracts it on first run)
+   Native builds run Kokoro v1.0 through sherpa-onnx. The model is **not bundled**: on first run the app
+   downloads the sherpa-onnx [kokoro-multi-lang-v1_0](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2)
+   archive (~340 MB), extracts only the files it needs into the app support directory, and deletes the archive.
+   Later runs reuse the extracted files.
 
-   **Linux / macOS:**
+   Build-time options:
+   - `--dart-define=KOKORO_MODEL_URL=...` to fetch the archive from a mirror.
+   - `--dart-define=KOKORO_MODEL_SHA256=...` to verify the archive before extracting it.
+
+   **Offline dev builds (optional):** stage the files in `assets/tts/` and the app copies them in instead of
+   downloading (all git-ignored except `tokens.txt`):
 
    ```bash
-   scripts/download_kokoro.sh
+   scripts/download_kokoro.sh        # Linux / macOS
    ```
-
-   **Windows (PowerShell):**
 
    ```powershell
-   .\scripts\download_kokoro.ps1
+   .\scripts\download_kokoro.ps1     # Windows
    ```
 
-   Both download the sherpa-onnx [kokoro-multi-lang-v1_0](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2) release (~340 MB) and stage the files above. Without them, native builds show which files are missing; web does not need them.
-
-   > Don't keep the model files in `assets/tts/` when running `flutter build web`, or they'll be copied into `build/web` (see the open issues).
+   > Don't keep the model files in `assets/tts/` when running `flutter build web` or a release build, or they'll be bundled.
 
 ## Run
 
@@ -106,4 +106,4 @@ CI (`.github/workflows/ci.yml`) runs all of the above and uploads both WAVs as a
 - **UI**: Single app with a **Text** tab (all platforms) and **Web Reader** tab (Android, iOS, macOS only; hidden on web).
 - **Bridge**: `TtsEngine` is implemented by `tts_engine_web.dart` (web) and `tts_engine_mobile.dart` (native), selected via conditional imports.
 - **Web**: `tts_bridge.js` loads Kokoro (or fallback), caches in session, and plays via the Web Audio API. Dart calls it with `dart:js_interop`.
-- **Native**: Sherpa-ONNX loads Kokoro (with espeak-ng data and an en-US lexicon) from assets, generates PCM, writes WAV to a temp file, and plays with `just_audio`.
+- **Native**: Sherpa-ONNX loads Kokoro (with espeak-ng data and an en-US lexicon) downloaded on first run (see above), generates PCM, writes WAV to the cache directory, and plays with `just_audio`.
