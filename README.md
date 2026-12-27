@@ -169,6 +169,28 @@ from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 certificate, and stays debug-signed (with a log line saying so) when the
 secrets are absent.
 
+With a `PLAY_SERVICE_ACCOUNT_JSON` secret as well, a GitHub Release published
+by a person (or a manual run of *Release builds* with **play** ticked) uploads
+the signed AAB, with its R8 mapping file, to the Play **internal testing**
+track. It never touches closed testing or production; promote a build in the
+Play Console. Setting it up:
+
+1. Create the app in the Play Console (package `com.luenwarneke.waffle`) and
+   upload the **first** AAB by hand: the Play API cannot create an app or its
+   first build. Take it from a release or a manual run's `android` artifact.
+2. In Google Cloud, create a service account, enable the *Google Play Android
+   Developer API*, and download a JSON key as
+   `~/.waffle-signing/play-service-account.json`.
+3. Play Console → Users and permissions → invite the service account's email
+   with *Release to testing tracks* for this app.
+4. `scripts/generate_signing_keys.sh secrets` prints the `gh secret set` line.
+
+While the Play app is still a draft (no release has gone out yet), Play only
+accepts draft releases: set the repository variable `PLAY_RELEASE_STATUS` to
+`draft` (`gh variable set PLAY_RELEASE_STATUS --body draft`) and delete it
+once a release has been rolled out. The Android version code is the
+workflow's run number, so every upload is unique.
+
 The iOS build in the release workflow is **App Store signed** when the Apple
 secrets below exist, and built with `--no-codesign` otherwise. With the App
 Store Connect API key secrets as well, a GitHub Release published by a person
@@ -196,6 +218,7 @@ scripts/generate_signing_keys.sh secrets      # prints the `gh secret set` comma
 | `APPLE_PROVISIONING_PROFILE_BASE64` | App Store Connect profile for `com.luenwarneke.waffle` |
 | `APPLE_TEAM_ID` | 10-character Apple Developer team id |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | App Store Connect API key (App Manager role) for the TestFlight upload |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account key for the internal-track upload |
 
 The committed Xcode project keeps automatic signing with no team, so local
 builds need no Apple account; CI switches the Runner target to manual signing

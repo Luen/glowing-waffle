@@ -12,6 +12,9 @@
 #   scripts/generate_signing_keys.sh apple-p12 ~/Downloads/distribution.cer
 #   scripts/generate_signing_keys.sh secrets        # print the gh commands
 #
+# The Google Play service account key (JSON) comes from Google Cloud; save it
+# as play-service-account.json in the same directory so `secrets` finds it.
+#
 # Set WAFFLE_SIGNING_DIR to use another directory. Nothing here talks to
 # Apple, Google or GitHub; secrets are never printed, only file paths.
 set -euo pipefail
@@ -148,6 +151,12 @@ secrets() {
     echo "# App Store Connect API key: download AuthKey_<KEY ID>.p8 into $DIR."; missing=1
   fi
   echo "gh secret set ASC_ISSUER_ID --body 'ISSUER-ID-FROM-APP-STORE-CONNECT'"
+  echo
+  if [ -f "$DIR/play-service-account.json" ]; then
+    echo "gh secret set PLAY_SERVICE_ACCOUNT_JSON < '$DIR/play-service-account.json'"
+  else
+    echo "# Google Play: save the service account key as $DIR/play-service-account.json."; missing=1
+  fi
   [ "$missing" = 0 ] || echo -e "\n# Some files are still missing; see the comments above."
 }
 
@@ -156,5 +165,5 @@ case "${1:-}" in
   apple-csr) apple_csr ;;
   apple-p12) shift; apple_p12 "$@" ;;
   secrets) secrets ;;
-  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
