@@ -1,8 +1,8 @@
 # Privacy Policy
 
-_Last updated: 30 November 2026_
+_Last updated: 28 December 2026_
 
-Glowing Waffle reads text aloud with a speech model that runs entirely on your device (or in your browser). It has no accounts, no analytics, no advertising and no server of its own.
+Waffle reads text aloud with a speech model that runs entirely on your device (or in your browser). It has no accounts, no analytics, no advertising and no server of its own.
 
 ## What the app collects
 
