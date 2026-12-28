@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/app_title.dart';
 import '../widgets/model_setup_card.dart';
+import '../widgets/privacy_policy_button.dart';
 import 'text_tab.dart';
 import 'web_reader_tab.dart';
 
@@ -50,6 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Scaffold(
       appBar: AppBar(
         title: const AppTitle(),
+        actions: const [PrivacyPolicyButton()],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [

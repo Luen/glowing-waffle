@@ -169,9 +169,60 @@ from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 certificate, and stays debug-signed (with a log line saying so) when the
 secrets are absent.
 
-iOS and macOS release signing still needs an Apple Developer account plus the
-matching certificates, provisioning profiles and notarization credentials
-(issue #11).
+With a `PLAY_SERVICE_ACCOUNT_JSON` secret as well, a GitHub Release published
+by a person (or a manual run of *Release builds* with **play** ticked) uploads
+the signed AAB, with its R8 mapping file, to the Play **internal testing**
+track. It never touches closed testing or production; promote a build in the
+Play Console. Setting it up:
+
+1. Create the app in the Play Console (package `com.luenwarneke.waffle`) and
+   upload the **first** AAB by hand: the Play API cannot create an app or its
+   first build. Take it from a release or a manual run's `android` artifact.
+2. In Google Cloud, create a service account, enable the *Google Play Android
+   Developer API*, and download a JSON key as
+   `~/.waffle-signing/play-service-account.json`.
+3. Play Console → Users and permissions → invite the service account's email
+   with *Release to testing tracks* for this app.
+4. `scripts/generate_signing_keys.sh secrets` prints the `gh secret set` line.
+
+While the Play app is still a draft (no release has gone out yet), Play only
+accepts draft releases: set the repository variable `PLAY_RELEASE_STATUS` to
+`draft` (`gh variable set PLAY_RELEASE_STATUS --body draft`) and delete it
+once a release has been rolled out. The Android version code is the
+workflow's run number, so every upload is unique.
+
+The iOS build in the release workflow is **App Store signed** when the Apple
+secrets below exist, and built with `--no-codesign` otherwise. With the App
+Store Connect API key secrets as well, a GitHub Release published by a person
+(or a manual run of *Release builds* with **testflight** ticked) uploads it to
+TestFlight; the nightly dependency releases do not trigger the workflow (#80),
+and pull requests never upload. The app record for `com.luenwarneke.waffle`
+must already exist in App Store Connect (Apps → New App). The iOS build number is the workflow's
+run number, so every upload is unique; the version name comes from
+`pubspec.yaml`. macOS stays unsigned for now (issue #11).
+
+`scripts/generate_signing_keys.sh` makes the keys in `~/.waffle-signing`
+(outside the repository; back it up to a password manager):
+
+```bash
+scripts/generate_signing_keys.sh android      # Android upload keystore + password
+scripts/generate_signing_keys.sh apple-csr    # Apple private key + CSR, then the portal steps it prints
+scripts/generate_signing_keys.sh apple-p12 ~/Downloads/distribution.cer
+scripts/generate_signing_keys.sh secrets      # prints the `gh secret set` commands to run
+```
+
+| Secret | What it is |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Play upload key |
+| `APPLE_CERTIFICATE_P12_BASE64`, `APPLE_CERTIFICATE_PASSWORD` | Apple Distribution certificate and its private key |
+| `APPLE_PROVISIONING_PROFILE_BASE64` | App Store Connect profile for `com.luenwarneke.waffle` |
+| `APPLE_TEAM_ID` | 10-character Apple Developer team id |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | App Store Connect API key (App Manager role) for the TestFlight upload |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account key for the internal-track upload |
+
+The committed Xcode project keeps automatic signing with no team, so local
+builds need no Apple account; CI switches the Runner target to manual signing
+on its own checkout (`scripts/ios_ci_signing.py`).
 
 ## Checking it works (CPU, no device needed)
 
@@ -212,6 +263,10 @@ Xcode/plugin breakage shows up in a PR instead of at tag time.
 - **Web**: `tts_bridge.js` loads Kokoro, caches in session, and plays via the Web Audio API. Dart calls it with `dart:js_interop`.
 - **Native**: Sherpa-ONNX loads the selected model — Kokoro 82M (with espeak-ng data and an en-US lexicon) or KittenTTS nano — from the app support directory, where it was downloaded and checksum-verified on first run, generates PCM, writes WAV to a temp file, and plays with `just_audio`.
 - **Saving**: `TtsEngine.renderSamples()` returns the PCM for a save (native: one sherpa-onnx `generate` call; web: `renderSamples()` in the bridge), `lib/tts/wav.dart` encodes it as 16-bit mono WAV, and `lib/tts/audio_saver.dart` writes it — a Blob download on web, a file in a user-visible folder on native.
+
+## Privacy
+
+The app collects no data; speech is generated on device. See [PRIVACY.md](PRIVACY.md) for the full policy (use its GitHub URL as the privacy policy link in App Store Connect and the Play Console).
 
 ## Third-party licences
 

@@ -1,0 +1,22 @@
+{
+  "build": "TBD",
+  "checked_on": "2026-11-30",
+  "enforce": false,
+  "checks": {
+    "demo_account": "n/a",
+    "live_backend": "n/a",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "n/a",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "n/a"
+  },
+  "notes": {
+    "demo_account": "No accounts or sign-in in the app.",
+    "live_backend": "No backend; the only network use is the one-time model download from GitHub releases.",
+    "account_deletion_device_test": "No accounts, so nothing to delete.",
+    "iap_reachable_by_reviewer": "No in-app purchases or subscriptions.",
+    "review_notes": "Tell the reviewer the first speak downloads the model (~25 MB Kitten / ~350 MB Kokoro), so test on Wi-Fi.",
+    "privacy_labels_match_runtime": "Answer 'Data Not Collected' in App Store Connect and 'No data collected or shared' in the Play Data safety form, matching ios/Runner/PrivacyInfo.xcprivacy and PRIVACY.md."
+  }
+}

@@ -106,6 +106,10 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // Flutter turns these on for release by default; spelled out so
+            // the store requirement is visible and cannot silently regress.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // R8 runs on release builds; the rules keep the JNI entry points
             // that shared_preferences calls by name (issue #58).
             proguardFiles(

@@ -170,7 +170,7 @@ class _WebReaderTabState extends ConsumerState<WebReaderTab> {
                   controller: _urlController,
                   decoration: const InputDecoration(
                     labelText: 'URL',
-                    hintText: 'https://example.com',
+                    hintText: 'Paste a web page address',
                   ),
                   onSubmitted: (_) => _loadUrl(),
                 ),
