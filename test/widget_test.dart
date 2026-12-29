@@ -301,6 +301,7 @@ void main() {
     );
 
     expect(find.text('Save WAV'), findsOneWidget);
+    expect(find.byTooltip('Feedback and source code'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
