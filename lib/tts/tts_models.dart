@@ -82,11 +82,11 @@ const String _kokoroArchiveUrl = String.fromEnvironment(
       'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2',
 );
 
-/// sha256 of the 349 906 910-byte Kokoro archive above.
+/// sha256 of the 349 894 751-byte Kokoro archive above.
 const String _kokoroArchiveSha256 = String.fromEnvironment(
   'KOKORO_MODEL_SHA256',
   defaultValue:
-      'c5f7e2d2caf082bc1d20fb70334a61d99d20b484500aad32e7cf84c128ea3298',
+      '554078e536e7f426be00f3bda601307dbc26b3baa3607af962abe61fe167c25c',
 );
 
 /// KittenTTS nano 15M v0.2 (fp16): a small fallback / low-memory model.

@@ -152,7 +152,11 @@ Rules that are not obvious from reading the code:
   lists and voices; `--dart-define=KOKORO_MODEL_URL=… / KOKORO_MODEL_SHA256=…`
   (and `KITTEN_MODEL_URL` / `KITTEN_MODEL_SHA256`) point a build at another
   archive (a mirror, a smaller quantized variant); an empty `…_SHA256` skips the
-  check. Update the pin when the URL changes.
+  check. Update the pin when the URL changes. Upstream also replaces release
+  assets **in place** (Kokoro on 2026-12-26, #110), which breaks the download in
+  every build already shipped. Before moving a pin, diff the files the app reads
+  and check that `voices.bin` keeps its speaker order.
+  `scripts/download_tts_model.sh` fails when the archive does not match the pin.
 - **Model switching is native-only and has to reach the engine.** The web engine
   keeps using Kokoro through kokoro-js and implements `setModel` as a no-op
   rather than faking a second engine, so `PlaybackControls(showModelPicker:)` is
