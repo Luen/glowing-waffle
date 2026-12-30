@@ -13,20 +13,26 @@ class AppTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const WaffleMark(size: 30),
-        const SizedBox(width: 12),
-        Text(name),
-        const SizedBox(width: 8),
-        Text(
-          'v$kAppVersion',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    // Shrinks rather than overflows beside the actions on a narrow phone or with
+    // large accessibility text.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const WaffleMark(size: 30),
+          const SizedBox(width: 12),
+          Text(name),
+          const SizedBox(width: 8),
+          Text(
+            'v$kAppVersion',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

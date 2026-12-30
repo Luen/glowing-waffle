@@ -29,4 +29,4 @@ Changes to this policy are published in this file, with the date above updated.
 
 ## Contact
 
-Questions: open an issue at https://github.com/Luen/glowing-waffle/issues.
+Questions: open an issue at https://github.com/Luen/glowing-waffle/issues or email luenwarneke+waffle@gmail.com.
