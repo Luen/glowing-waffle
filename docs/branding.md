@@ -159,6 +159,7 @@ deep in dark mode.
 | README header (2×) | `docs/branding/readme-header.png` |
 | Logo lockups (2×) | `docs/branding/lockup-on-{light,dark}.png` |
 | Screenshots | `docs/branding/screenshots/web-{phone,desktop}-{light,dark}.png` (the web build in Chromium) |
+| App Store screenshots | `docs/branding/screenshots/app-store/{iphone,ipad}-*.png` (the native app in the iOS Simulator; see `docs/store-listing.md`) |
 
 <p align="center">
   <img src="branding/social-preview-1280x640.png" alt="Social preview" width="640">

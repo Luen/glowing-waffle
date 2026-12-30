@@ -1,5 +1,6 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'audio_saver.dart';
 
@@ -17,7 +18,11 @@ external _TtsBridge? get _bridge;
 /// offered to the user as a download named after the text.
 class WebAudioSaver implements AudioSaver {
   @override
-  Future<String> save(Uint8List bytes, String fileName) async {
+  Future<String> save(
+    Uint8List bytes,
+    String fileName, {
+    Rect? shareOrigin,
+  }) async {
     final bridge = _bridge;
     if (bridge == null) {
       throw StateError(
