@@ -40,6 +40,7 @@ if [ "$MODEL" = "kitten" ]; then
   ASSETS="$ROOT/assets/tts_kitten"
   FILES="model.fp16.onnx tokens.txt voices.bin"
   SIZE="~25 MB"
+  PIN_NAME="_kittenArchiveSha256"
 else
   URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2"
   ARCHIVE="$CACHE/kokoro-multi-lang-v1_0.tar.bz2"
@@ -47,12 +48,43 @@ else
   ASSETS="$ROOT/assets/tts"
   FILES="model.onnx tokens.txt voices.bin lexicon-us-en.txt"
   SIZE="~340 MB"
+  PIN_NAME="_kokoroArchiveSha256"
 fi
 
+# The app refuses an archive that does not match its pinned sha256, so staging
+# has to as well. Otherwise the smoke tests stay green on a file no user can
+# install, which is how #110 went unnoticed.
+PIN="$(grep -A 5 "^const String $PIN_NAME " "$ROOT/lib/tts/tts_models.dart" \
+  | grep -oE "[0-9a-f]{64}" | head -n 1 || true)"
+if [ -z "$PIN" ]; then
+  echo "No sha256 found for $PIN_NAME in lib/tts/tts_models.dart" >&2
+  exit 1
+fi
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+
 mkdir -p "$CACHE" "$ASSETS"
+if [ -f "$ARCHIVE" ] && [ "$(sha256_of "$ARCHIVE")" != "$PIN" ]; then
+  echo "The cached $MODEL archive does not match the pinned sha256; replacing it."
+  rm -rf "$ARCHIVE" "$SRC"
+fi
 if [ ! -f "$ARCHIVE" ]; then
   echo "Downloading $MODEL ($SIZE)..."
   curl -fL --retry 3 -o "$ARCHIVE.part" "$URL"
+  GOT="$(sha256_of "$ARCHIVE.part")"
+  if [ "$GOT" != "$PIN" ]; then
+    rm -f "$ARCHIVE.part"
+    echo "$MODEL sha256 mismatch: lib/tts/tts_models.dart pins $PIN," >&2
+    echo "but $URL is $GOT. New installs of the app cannot download it (#110)." >&2
+    exit 1
+  fi
+  rm -rf "$SRC"
   mv "$ARCHIVE.part" "$ARCHIVE"
 fi
 if [ ! -f "$SRC/tokens.txt" ]; then

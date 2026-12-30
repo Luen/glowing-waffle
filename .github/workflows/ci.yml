@@ -34,7 +34,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/glowing-waffle
-          key: tts-models-kokoro-multi-lang-v1_0-kitten-nano-en-v0_2-fp16
+          # Keyed on the pins: a fixed key kept serving the old archives after
+          # upstream replaced one, so the smoke test missed it (#110).
+          key: tts-models-${{ hashFiles('lib/tts/tts_models.dart') }}
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
