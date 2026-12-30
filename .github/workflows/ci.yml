@@ -82,7 +82,8 @@ jobs:
     # macOS and iOS builds need Xcode, so they used to be verified only on the
     # maintainer's machine (issue #8). The iOS build is unsigned on purpose:
     # CI has no certificates or provisioning profiles (issue #11).
-    runs-on: macos-latest
+    # Same image as the release build, so a PR catches what a release would hit.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
