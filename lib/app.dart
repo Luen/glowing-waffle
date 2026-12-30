@@ -11,6 +11,7 @@ import 'tts/tts_engine_impl.dart';
 import 'tts/tts_models.dart';
 import 'tts/wav.dart';
 import 'widgets/app_title.dart';
+import 'widgets/visible_rect.dart';
 
 class GlowingWaffleApp extends ConsumerStatefulWidget {
   const GlowingWaffleApp({super.key, this.engine, this.audioSaver});
@@ -96,7 +97,9 @@ class _GlowingWaffleAppState extends ConsumerState<GlowingWaffleApp> {
   /// The audio is rendered again for the export (whole text, current voice and
   /// speed) instead of being captured during playback, so a save works whether
   /// or not the text was played, and always yields one complete file.
-  Future<void> _handleSave(String text) async {
+  ///
+  /// [button] is the Save button that was pressed.
+  Future<void> _handleSave(String text, GlobalKey button) async {
     if (text.trim().isEmpty) return;
     final notifier = ref.read(ttsStateProvider.notifier);
     notifier.clearError();
@@ -112,6 +115,9 @@ class _GlowingWaffleAppState extends ConsumerState<GlowingWaffleApp> {
       final message = await _audioSaver.save(
         encodeWavPcm16(audio.samples, sampleRate: audio.sampleRate),
         fileName,
+        // Measured now, not on press: rendering takes seconds, and the button
+        // can move (rotation, scrolling) or go away (another tab) meanwhile.
+        shareOrigin: visibleRectOf(button),
       );
       notifier.setStatus(AppStatus.idle);
       _messengerKey.currentState?.showSnackBar(
