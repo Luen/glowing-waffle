@@ -24,8 +24,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   /// Starts the first-run voice model download (see [ModelSetupCard]).
   final VoidCallback onDownloadModel;
 
-  /// Called with the text to export when Save is pressed.
-  final void Function(String text) onSave;
+  /// Called with the text to export when Save is pressed, and the button's key.
+  final void Function(String text, GlobalKey button) onSave;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();

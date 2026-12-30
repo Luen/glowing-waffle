@@ -24,8 +24,8 @@ class WebReaderTab extends ConsumerStatefulWidget {
   /// until the user switched to the Text tab.
   final VoidCallback onStop;
 
-  /// Called with the extracted text when Save is pressed.
-  final void Function(String text) onSave;
+  /// Called with the extracted text when Save is pressed, and the button's key.
+  final void Function(String text, GlobalKey button) onSave;
 
   @override
   ConsumerState<WebReaderTab> createState() => _WebReaderTabState();
@@ -35,6 +35,7 @@ class _WebReaderTabState extends ConsumerState<WebReaderTab> {
   final TextEditingController _urlController = TextEditingController(
     text: 'https://flutter.dev',
   );
+  final GlobalKey _saveButtonKey = GlobalKey();
   late final WebViewController _webController;
   static const String _textChannelName = 'TextChannel';
 
@@ -148,7 +149,7 @@ class _WebReaderTabState extends ConsumerState<WebReaderTab> {
   Future<void> _savePage() async {
     final text = await _extractText();
     if (text.isEmpty) return;
-    widget.onSave(text);
+    widget.onSave(text, _saveButtonKey);
   }
 
   @override
@@ -206,6 +207,7 @@ class _WebReaderTabState extends ConsumerState<WebReaderTab> {
                     label: const Text('Stop'),
                   ),
                   OutlinedButton.icon(
+                    key: _saveButtonKey,
                     onPressed: canExtract ? _savePage : null,
                     icon: const Icon(Icons.download),
                     label: Text(

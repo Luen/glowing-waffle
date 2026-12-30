@@ -21,8 +21,8 @@ class TextTab extends ConsumerStatefulWidget {
   final void Function(String text) onPlay;
   final VoidCallback onStop;
 
-  /// Called with the current text when Save is pressed.
-  final void Function(String text) onSave;
+  /// Called with the current text when Save is pressed, and the button's key.
+  final void Function(String text, GlobalKey button) onSave;
 
   /// Shows the execution-backend picker (web only, see [PlaybackControls]).
   final bool showBackend;
@@ -36,6 +36,7 @@ class TextTab extends ConsumerStatefulWidget {
 
 class _TextTabState extends ConsumerState<TextTab> {
   final TextEditingController _controller = TextEditingController();
+  final GlobalKey _saveButtonKey = GlobalKey();
 
   @override
   void dispose() {
@@ -102,8 +103,10 @@ class _TextTabState extends ConsumerState<TextTab> {
                     label: const Text('Stop'),
                   ),
                   OutlinedButton.icon(
-                    onPressed:
-                        canPlay ? () => widget.onSave(_controller.text) : null,
+                    key: _saveButtonKey,
+                    onPressed: canPlay
+                        ? () => widget.onSave(_controller.text, _saveButtonKey)
+                        : null,
                     icon: const Icon(Icons.download),
                     label: Text(
                       state.status == AppStatus.exportingAudio

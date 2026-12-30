@@ -46,6 +46,9 @@ class FakeEngine extends TtsEngine {
   /// in flight.
   Completer<void>? downloadPending;
 
+  /// Holds [renderSamples] back until completed, when set.
+  Completer<void>? renderPending;
+
   @override
   Future<void> synthesizeAndPlay(String text) async {
     spoken.add(text);
@@ -71,6 +74,7 @@ class FakeEngine extends TtsEngine {
   @override
   Future<RenderedAudio> renderSamples(String text) async {
     rendered.add(text);
+    if (renderPending != null) await renderPending!.future;
     if (error != null) throw error!;
     return RenderedAudio(Float32List(sampleCount));
   }
@@ -103,8 +107,16 @@ class FakeAudioSaver implements AudioSaver {
 
   final saved = <({String fileName, Uint8List bytes})>[];
 
+  /// Where the last [save] was told the Save button is.
+  Rect? shareOrigin;
+
   @override
-  Future<String> save(Uint8List bytes, String fileName) async {
+  Future<String> save(
+    Uint8List bytes,
+    String fileName, {
+    Rect? shareOrigin,
+  }) async {
+    this.shareOrigin = shareOrigin;
     if (error != null) throw error!;
     saved.add((fileName: fileName, bytes: bytes));
     return 'Saved $fileName to /tmp/downloads';
@@ -236,6 +248,49 @@ void main() {
     expect(engine.lastVoice, 'am_adam');
     expect(engine.lastSpeed, 1.0);
     expect(saver.saved.single.fileName, 'aloud-hi-am_adam.wav');
+  });
+
+  testWidgets('tells the saver where the Save button is once rendered',
+      (tester) async {
+    final engine = FakeEngine()..renderPending = Completer<void>();
+    final saver = FakeAudioSaver();
+    await pumpApp(tester, engine, saver: saver);
+    await tester.enterText(find.byType(TextField).first, 'Hi');
+    await tester.tap(find.text('Save WAV'));
+    await tester.pump();
+
+    // Rotating the device while the audio renders moves the button.
+    final button = find.ancestor(
+      of: find.text('Saving…'),
+      matching: find.byType(OutlinedButton),
+    );
+    final before = tester.getRect(button);
+    tester.view.physicalSize = const Size(2200, 1200);
+    await tester.pump();
+    final after = tester.getRect(button);
+    expect(after, isNot(before));
+
+    engine.renderPending!.complete();
+    await tester.pumpAndSettle();
+    expect(saver.shareOrigin, after);
+  });
+
+  testWidgets('gives no share position when the Save button is off screen',
+      (tester) async {
+    final engine = FakeEngine()..renderPending = Completer<void>();
+    final saver = FakeAudioSaver();
+    await pumpApp(tester, engine, saver: saver);
+    await tester.enterText(find.byType(TextField).first, 'Hi');
+    await tester.tap(find.text('Save WAV'));
+    await tester.pump();
+
+    tester.view.physicalSize = const Size(1200, 400);
+    await tester.pump();
+    engine.renderPending!.complete();
+    await tester.pumpAndSettle();
+
+    expect(saver.saved, hasLength(1));
+    expect(saver.shareOrigin, isNull);
   });
 
   testWidgets('ignores empty text when saving', (tester) async {

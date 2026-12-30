@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'audio_saver_io.dart' if (dart.library.js_interop) 'audio_saver_web.dart'
     as impl;
@@ -12,8 +13,15 @@ abstract class AudioSaver {
   /// ("Saved … to a path" on desktop, the share sheet on mobile, a download
   /// on web), because only the implementation knows where the file ended up.
   ///
+  /// [shareOrigin] is where the Save button is on screen. iPad points its share
+  /// menu there; without it the menu is centred. Everywhere else ignores it.
+  ///
   /// Throws when the audio cannot be saved.
-  Future<String> save(Uint8List bytes, String fileName);
+  Future<String> save(
+    Uint8List bytes,
+    String fileName, {
+    Rect? shareOrigin,
+  });
 }
 
 /// Returns the platform-specific audio saver.
