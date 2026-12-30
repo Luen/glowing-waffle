@@ -1,7 +1,7 @@
 name: glowing_waffle
 description: Client-side TTS app that reads aloud text and websites using Kokoro and Kitten TTS.
 publish_to: 'none'
-version: 1.0.11+12
+version: 1.0.12+13
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
