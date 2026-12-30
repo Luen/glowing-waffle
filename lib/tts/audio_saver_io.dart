@@ -17,9 +17,13 @@ import 'audio_saver.dart';
 /// up: Files, Drive, a chat, …
 class IoAudioSaver implements AudioSaver {
   @override
-  Future<String> save(Uint8List bytes, String fileName) async {
+  Future<String> save(
+    Uint8List bytes,
+    String fileName, {
+    Rect? shareOrigin,
+  }) async {
     if (Platform.isAndroid || Platform.isIOS) {
-      return _share(bytes, fileName);
+      return _share(bytes, fileName, shareOrigin);
     }
     final dir = await _downloadsDirectory();
     final file = File('${dir.path}${Platform.pathSeparator}$fileName');
@@ -28,7 +32,11 @@ class IoAudioSaver implements AudioSaver {
   }
 
   /// Hands the clip to the system share sheet.
-  Future<String> _share(Uint8List bytes, String fileName) async {
+  Future<String> _share(
+    Uint8List bytes,
+    String fileName,
+    Rect? shareOrigin,
+  ) async {
     // The cache directory is shared through a FileProvider, so it is readable
     // by the receiving app without any storage permission.
     final dir = await getTemporaryDirectory();
@@ -37,9 +45,7 @@ class IoAudioSaver implements AudioSaver {
     final result = await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'audio/wav', name: fileName)],
-        // iPad anchors the sheet to a rect; there is no widget here, so use a
-        // point in the corner.
-        sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1),
+        sharePositionOrigin: shareOrigin,
       ),
     );
     return result.status == ShareResultStatus.dismissed
