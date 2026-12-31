@@ -1,18 +1,25 @@
 # Store listing drafts
 
 Paste-ready text and form answers for App Store Connect and the Play Console.
-Drafted against 1.0.9; version and build updated for 1.0.11. The number after each field is the store's limit.
+Drafted against 1.0.9; version and build updated for 1.0.12. The number after each field is the store's limit.
 Recheck this file whenever a feature, model or network request changes.
 
 ## Before pasting
 
-- [x] Fix the Kokoro download (#110) and ship a new build: 1.0.11, build 18.
+- [x] Fix the Kokoro download (#110) and ship a new build. The one to submit is
+      1.0.13, which also fixes the iPad share menu (#112), uses the iOS 27 SDK
+      (#106) and shows its build number (#121).
       Do not submit build 16; it cannot install the default model.
 - [ ] Run the submitted build on a real iPhone, including once in airplane mode
       after the model download. The text below promises offline speech.
 - [x] Upload the screenshots in `docs/branding/screenshots/app-store/` to App Store
-      Connect (done for 1.0.11: five iPhone, four iPad). There is no iPad save shot until #112 is fixed.
-- [ ] Decide the espeak-ng GPL-3.0 question (#32).
+      Connect (done for 1.0.12: five iPhone, five iPad).
+- [x] License Waffle under GPL-3.0-or-later, because native builds link espeak-ng.
+- [ ] Accept or remove the remaining App Store and GPL risk (#32).
+
+The app is not offered in mainland China. App Store Connect still shows notices
+about a security assessment and an AI content declaration for that region; they
+only matter if it is switched on.
 
 ## Apple App Store
 
@@ -75,7 +82,7 @@ tts,voice,reader,read,article,web,page,offline,private,audio,listen,wav,speak,na
 | Field | Answer |
 | --- | --- |
 | Primary / secondary category | Productivity / Utilities |
-| Version | `1.0.11` (it must match the build) |
+| Version | `1.0.12` (it must match the build) |
 | Build | 18, or a newer one from TestFlight |
 | Copyright | `2026 Luen Warneke` |
 | Price | Free |

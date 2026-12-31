@@ -96,9 +96,9 @@ jobs:
       # Play rejects a version code it has seen before, so (as for iOS) the
       # build number is this workflow's run number, which only increases; it
       # is already above pubspec.yaml's +N. The version name still comes from
-      # pubspec.yaml.
-      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
-      - run: flutter build appbundle --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+      # pubspec.yaml. BUILD_NUMBER shows the same number in the app bar.
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}
+      - run: flutter build appbundle --release --target-platform android-arm64 --build-number=${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}
       - name: Verify the release signature
         run: |
           if [ ! -f android/key.properties ]; then
@@ -217,7 +217,9 @@ jobs:
           path: dist/*
 
   apple:
-    runs-on: macos-latest
+    # From April 2027 App Store Connect refuses uploads built with an SDK older
+    # than iOS 27 (#106). macos-latest still has Xcode 26 only.
+    runs-on: xcode-27
     env:
       IOS_SIGNING: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
       TESTFLIGHT: ${{ secrets.ASC_KEY_P8_BASE64 != '' && github.event_name != 'pull_request' && (github.event_name == 'release' || inputs.testflight == true) }}
@@ -292,11 +294,12 @@ jobs:
       # App Store Connect rejects a second upload with the same build number,
       # so the iOS build number is this workflow's run number (it only ever
       # increases) rather than the +N in pubspec.yaml. The version name still
-      # comes from pubspec.yaml.
+      # comes from pubspec.yaml. BUILD_NUMBER shows the same number in the app bar.
       - name: iOS (App Store signed)
         if: env.IOS_SIGNING == 'true'
         run: |
           flutter build ipa --release --build-number=${{ github.run_number }} \
+            --dart-define=BUILD_NUMBER=${{ github.run_number }} \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
       - name: iOS (no codesign)
         if: env.IOS_SIGNING != 'true'
