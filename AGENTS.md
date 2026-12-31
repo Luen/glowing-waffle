@@ -187,6 +187,8 @@ Rules that are not obvious from reading the code:
 - Keep `scripts/smoke_tts.py` (`ENGINES`), `tts_engine_mobile.dart` and the
   bridge's kokoro-js call in sync. The smoke tests are the only thing that
   catches drift between them.
+- **Waffle's own code is GPL-3.0-or-later** (`LICENSE`), chosen because native
+  builds link espeak-ng. New dependencies must be compatible with GPLv3.
 - **Third-party licences** live in `THIRD_PARTY_NOTICES.md`; add a row there when
   a model, native library or bundled asset is added. Note that sherpa-onnx
   compiles **espeak-ng (GPL-3.0-or-later)** into the native library, so native
@@ -431,8 +433,10 @@ Then reference it from the PR ("Not in this PR: #NN") so the two stay connected.
   native deliberately share voice ids, so the two lists would have to diverge or
   move together.
 - #32 Third-party notices live in `THIRD_PARTY_NOTICES.md` and the GPLv3 /
-  Apache-2.0 texts in `LICENSES/`; the app still has no `LICENSE` of its own,
-  and k2-fsa has not answered the linked espeak-ng (GPL-3.0) question.
+  Apache-2.0 texts in `LICENSES/`; the app itself is GPL-3.0-or-later.
+  Still open: k2-fsa has not answered the linked espeak-ng (GPL-3.0) question,
+  the App Store's terms may conflict with the GPL, and the app does not show its
+  licence.
 - #33 Survey of VoiceStudio / Chatterbox / kokoro-web / IndexTTS; its actionable
   items are #29–#32.
 - #51 Audio8 TTS is a 0.1B/0.6B cloning model that needs a runtime of its own

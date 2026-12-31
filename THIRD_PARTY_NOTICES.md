@@ -1,7 +1,7 @@
 # Third-party notices
 
-Glowing Waffle's own licence is not decided yet (tracked in #32). This file
-records the third-party components the app ships or downloads, and their
+Waffle's own code is licensed under GPL-3.0-or-later (see [`LICENSE`](LICENSE)).
+This file records the third-party components the app ships or downloads, and their
 licences, so a distribution can meet their notice requirements. It is a
 provenance record, not legal advice.
 
@@ -91,5 +91,5 @@ corresponding source is published:
   [`tts-models` release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)
   of the same project
 
-This points at the source; it is not a legal conclusion about whether the
-combined work has to be GPL-3.0 as a whole.
+Waffle's own source, including the build scripts, is this repository:
+<https://github.com/Luen/glowing-waffle>, where each release is tagged.
