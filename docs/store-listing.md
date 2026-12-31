@@ -7,7 +7,8 @@ Recheck this file whenever a feature, model or network request changes.
 ## Before pasting
 
 - [x] Fix the Kokoro download (#110) and ship a new build. The one to submit is
-      1.0.12, build 19, which also fixes the iPad share menu (#112).
+      1.0.13, which also fixes the iPad share menu (#112), uses the iOS 27 SDK
+      (#106) and shows its build number (#121).
       Do not submit build 16; it cannot install the default model.
 - [ ] Run the submitted build on a real iPhone, including once in airplane mode
       after the model download. The text below promises offline speech.

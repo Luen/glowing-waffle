@@ -2,7 +2,7 @@
 ///
 /// Keep in sync with the version name in [pubspec.yaml] when you tag a
 /// release. There is no release-please bump here.
-const String kAppVersion = '1.0.12';
+const String kAppVersion = '1.0.13';
 
 /// Store build number, such as `19`; empty when the build has none.
 ///
