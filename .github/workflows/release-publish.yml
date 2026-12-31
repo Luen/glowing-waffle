@@ -122,6 +122,8 @@ jobs:
             sleep 2
           done
           grep -q "Waffle" /tmp/waffle-index.html
+          # The SPA fallback answers 200 for anything, so check the content.
+          curl -fsS http://127.0.0.1:8099/about | grep -q "About Waffle"
           curl -fsSI http://127.0.0.1:8099/flutter_service_worker.js \
             | grep -qi "cache-control: no-cache"
           docker rm -f waffle-web

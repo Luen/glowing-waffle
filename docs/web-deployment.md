@@ -31,9 +31,10 @@ Flutter's Linux SDK is amd64-only, so the Dockerfile pins the build stage to
 `linux/amd64`. The Caddy runtime is published for both `linux/amd64` and
 `linux/arm64` so an Odroid can pull a native image.
 
-Caddy adds an SPA fallback and sets:
+`web/about.html` is a plain HTML page served at `/about`, written to be read
+aloud by Web Reader. Caddy adds an SPA fallback and sets:
 
-- `no-cache` for `/`, `index.html`, `flutter_service_worker.js`,
+- `no-cache` for `/`, `index.html`, `/about`, `flutter_service_worker.js`,
   `manifest.json` and `version.json`;
 - a one-hour cache for `assets/` and `canvaskit/`.
 

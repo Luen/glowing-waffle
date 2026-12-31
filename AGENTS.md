@@ -57,6 +57,7 @@ python3 -m http.server 8099 -d build/web-preview   # build/web needs an http ori
 | the native audio path | `lib/tts/tts_engine_mobile.dart` |
 | a playback setting (voice/speed/backend/model) | `lib/state/tts_app_state.dart` → `lib/providers/tts_providers.dart` → `lib/widgets/playback_controls.dart` → applied in `lib/app.dart` `_handlePlay` |
 | saving/sharing generated audio | `lib/app.dart` `_handleSave` → `lib/tts/tts_engine.dart` `renderSamples` → `lib/tts/wav.dart` → `lib/tts/audio_saver.dart` (+ `_io`/`_web`) |
+| the About page at `/about` (static, written to be read aloud by Web Reader) | `web/about.html`, `Caddyfile` |
 | which screen/tabs exist per platform | `lib/screens/home_screen.dart` (conditional import), `home_screen_web.dart`, `home_screen_io.dart` |
 | which engine is used | `lib/tts/tts_engine_impl.dart` (conditional import) |
 | which models exist, their files, archives, pins and voices | `lib/tts/tts_models.dart` (single source; mirrored by `scripts/smoke_tts.py`) |
