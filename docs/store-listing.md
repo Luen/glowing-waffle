@@ -13,7 +13,8 @@ Recheck this file whenever a feature, model or network request changes.
       after the model download. The text below promises offline speech.
 - [x] Upload the screenshots in `docs/branding/screenshots/app-store/` to App Store
       Connect (done for 1.0.12: five iPhone, five iPad).
-- [ ] Decide the espeak-ng GPL-3.0 question (#32).
+- [x] License Waffle under GPL-3.0-or-later, because native builds link espeak-ng.
+- [ ] Accept or remove the remaining App Store and GPL risk (#32).
 
 The app is not offered in mainland China. App Store Connect still shows notices
 about a security assessment and an AI content declaration for that region; they
