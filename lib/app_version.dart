@@ -12,6 +12,5 @@ const String kAppVersion = '1.0.13';
 const String kBuildNumber = String.fromEnvironment('BUILD_NUMBER');
 
 /// What the app shows: `v1.0.12 (19)`, or `v1.0.12` without a build number.
-const String kVersionLabel = kBuildNumber == ''
-    ? 'v$kAppVersion'
-    : 'v$kAppVersion ($kBuildNumber)';
+const String kVersionLabel =
+    kBuildNumber == '' ? 'v$kAppVersion' : 'v$kAppVersion ($kBuildNumber)';
