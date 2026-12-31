@@ -68,7 +68,7 @@ void main() {
     final uri = opened.single;
     expect(uri.scheme, 'mailto');
     expect(Uri.decodeComponent(uri.path), kFeedbackEmail);
-    expect(uri.queryParameters['subject'], 'Waffle v$kAppVersion feedback');
+    expect(uri.queryParameters['subject'], 'Waffle $kVersionLabel feedback');
     // Mail apps disagree on whether a bare "+" is a plus or a space.
     expect(uri.toString(), isNot(contains('+')));
   });

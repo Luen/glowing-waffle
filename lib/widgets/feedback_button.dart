@@ -39,7 +39,7 @@ class FeedbackButton extends StatelessWidget {
         // Not queryParameters: that encodes spaces as "+", which mail apps show
         // literally.
         query: 'subject=${Uri.encodeComponent(
-          '${AppTitle.name} v$kAppVersion feedback',
+          '${AppTitle.name} $kVersionLabel feedback',
         )}',
       );
 

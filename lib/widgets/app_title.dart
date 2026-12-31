@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app_version.dart';
 import '../theme/waffle_mark.dart';
 
-/// The app bar title: the mark, the app's name, and the ship version.
+/// The app bar title: the mark, the app's name, and the ship version
+/// with its store build number.
 class AppTitle extends StatelessWidget {
   const AppTitle({super.key});
 
@@ -26,7 +27,7 @@ class AppTitle extends StatelessWidget {
           Text(name),
           const SizedBox(width: 8),
           Text(
-            'v$kAppVersion',
+            kVersionLabel,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
