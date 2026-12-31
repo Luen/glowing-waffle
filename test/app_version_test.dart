@@ -33,8 +33,7 @@ void main() {
     );
 
     const build = String.fromEnvironment('BUILD_NUMBER');
-    const expected =
-        build == '' ? 'v$kAppVersion' : 'v$kAppVersion ($build)';
+    const expected = build == '' ? 'v$kAppVersion' : 'v$kAppVersion ($build)';
     expect(find.text(expected), findsOneWidget);
   });
 
